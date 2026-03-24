@@ -1,0 +1,510 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: var(--font-sans, system-ui, sans-serif); background: var(--color-background-tertiary, #f5f5f0); color: var(--color-text-primary); min-height: 100vh; }
+.app { max-width: 420px; margin: 0 auto; padding: 0 0 80px; }
+.header { background: var(--color-background-primary); border-bottom: 0.5px solid var(--color-border-tertiary); padding: 16px; position: sticky; top: 0; z-index: 10; }
+.header-top { display: flex; align-items: center; justify-content: space-between; }
+.app-title { font-size: 17px; font-weight: 500; }
+.streak-badge { background: #FAEEDA; color: #854F0B; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 20px; }
+.nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--color-background-primary); border-top: 0.5px solid var(--color-border-tertiary); display: flex; z-index: 10; max-width: 420px; margin: 0 auto; }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; cursor: pointer; font-size: 10px; color: var(--color-text-secondary); border: none; background: none; }
+.nav-item.active { color: #185FA5; }
+.nav-icon { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
+.page { display: none; padding: 16px; }
+.page.active { display: block; }
+.card { background: var(--color-background-primary); border-radius: 12px; border: 0.5px solid var(--color-border-tertiary); padding: 16px; margin-bottom: 12px; }
+.card-title { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 8px; font-weight: 400; }
+.section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin: 20px 0 8px; }
+.stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat-card { background: var(--color-background-secondary); border-radius: 8px; padding: 12px 10px; text-align: center; }
+.stat-val { font-size: 22px; font-weight: 500; }
+.stat-lbl { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.stat-blue { color: #185FA5; }
+.stat-green { color: #3B6D11; }
+.stat-amber { color: #854F0B; }
+.progress-wrap { background: var(--color-background-secondary); border-radius: 6px; height: 8px; margin: 6px 0; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 6px; transition: width 0.6s ease; }
+.progress-blue { background: #378ADD; }
+.progress-green { background: #639922; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 10px; border: 0.5px solid var(--color-border-secondary); background: none; cursor: pointer; font-size: 14px; font-weight: 500; width: 100%; color: var(--color-text-primary); transition: background 0.15s; }
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: #185FA5; color: white; border-color: #185FA5; }
+.btn-primary:active { background: #0C447C; }
+.btn-green { background: #3B6D11; color: white; border-color: #3B6D11; }
+.btn-sm { padding: 8px 14px; font-size: 13px; width: auto; }
+.form-row { margin-bottom: 12px; }
+.form-label { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px; display: block; }
+.form-input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-primary); font-size: 15px; }
+.form-input:focus { outline: none; border-color: #378ADD; }
+select.form-input { appearance: none; }
+.exercise-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.exercise-item:last-child { border-bottom: none; }
+.ex-name { font-size: 14px; font-weight: 500; }
+.ex-detail { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.ex-check { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--color-border-secondary); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.ex-check.done { background: #3B6D11; border-color: #3B6D11; color: white; }
+.tag { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 20px; margin: 2px; }
+.tag-run { background: #E1F5EE; color: #0F6E56; }
+.tag-strength { background: #E6F1FB; color: #185FA5; }
+.tag-rest { background: #F1EFE8; color: #5F5E5A; }
+.tip-box { background: #E6F1FB; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; border: 0.5px solid #B5D4F4; }
+.tip-box p { font-size: 13px; color: #185FA5; line-height: 1.5; }
+.tip-label { font-size: 11px; font-weight: 500; color: #0C447C; margin-bottom: 4px; }
+.week-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 16px; }
+.day-cell { aspect-ratio: 1; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; gap: 2px; border: 0.5px solid var(--color-border-tertiary); cursor: pointer; }
+.day-cell .d-name { color: var(--color-text-secondary); }
+.day-cell .d-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-border-tertiary); }
+.day-cell.run .d-dot { background: #1D9E75; }
+.day-cell.strength .d-dot { background: #378ADD; }
+.day-cell.done-run { background: #E1F5EE; border-color: #9FE1CB; }
+.day-cell.done-strength { background: #E6F1FB; border-color: #B5D4F4; }
+.day-cell.today { border-color: #185FA5; }
+.day-num { font-size: 12px; font-weight: 500; }
+.history-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.hist-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
+.hist-run { background: #E1F5EE; }
+.hist-strength { background: #E6F1FB; }
+.hist-rest { background: #F1EFE8; }
+.hist-info { flex: 1; }
+.hist-title { font-size: 14px; font-weight: 500; }
+.hist-sub { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.hist-date { font-size: 11px; color: var(--color-text-secondary); }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 50; display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 420px; margin: 0 auto; left: 50%; transform: translateX(-50%); }
+.overlay.open { opacity: 1; pointer-events: all; }
+.sheet { background: var(--color-background-primary); border-radius: 16px 16px 0 0; padding: 20px 16px 32px; width: 100%; max-height: 85vh; overflow-y: auto; transform: translateY(40px); transition: transform 0.25s ease; }
+.overlay.open .sheet { transform: translateY(0); }
+.sheet-handle { width: 36px; height: 4px; background: var(--color-border-secondary); border-radius: 2px; margin: 0 auto 16px; }
+.sheet-title { font-size: 17px; font-weight: 500; margin-bottom: 16px; }
+.weight-track { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.wt-date { font-size: 12px; color: var(--color-text-secondary); }
+.wt-val { font-size: 15px; font-weight: 500; }
+.wt-delta { font-size: 12px; }
+.wt-down { color: #3B6D11; }
+.wt-up { color: #A32D2D; }
+.toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px); background: #2C2C2A; color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 100; transition: transform 0.3s; max-width: 320px; text-align: center; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="app-title">FitCoach</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">Hey Rakshata 👋</div>
+      </div>
+      <div class="streak-badge" id="streakBadge">🔥 0 day streak</div>
+    </div>
+  </div>
+
+  <div class="page active" id="page-home">
+    <div class="section-title">today's plan</div>
+    <div class="card" id="todayCard">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div>
+          <div style="font-size:16px;font-weight:500" id="todayType">Strength + Core</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">Personalized for 5ft, 49kg runner</div>
+        </div>
+        <span class="tag tag-strength" id="todayTag">Strength</span>
+      </div>
+      <div id="todayExercises"></div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn btn-primary" style="flex:1" onclick="openLog()">Log workout</button>
+        <button class="btn btn-sm" onclick="markRest()">Rest day</button>
+      </div>
+    </div>
+
+    <div class="section-title">this week</div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val stat-blue" id="statWorkouts">0</div><div class="stat-lbl">Workouts</div></div>
+      <div class="stat-card"><div class="stat-val stat-green" id="statKm">0</div><div class="stat-lbl">km Run</div></div>
+      <div class="stat-card"><div class="stat-val stat-amber" id="statMins">0</div><div class="stat-lbl">Mins</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">weight goal progress</div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px">
+        <div><span style="font-size:22px;font-weight:500" id="currentWeight">49.0</span><span style="font-size:12px;color:var(--color-text-secondary)"> kg</span></div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">Goal: 46 kg</div>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill progress-blue" id="weightProgress" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-secondary);margin-top:4px">
+        <span>Start: 49 kg</span><span id="weightToGo">3.0 kg to go</span>
+      </div>
+      <button class="btn" style="margin-top:10px;font-size:13px" onclick="openWeightLog()">+ Log weight</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">5K goal tracker</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div>
+          <div style="font-size:14px;font-weight:500">Run 5K without stopping</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px" id="fiveKStatus">Current longest: — km</div>
+        </div>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill progress-green" id="fiveKProgress" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:4px">0% → 5.0 km</div>
+    </div>
+
+    <div class="tip-box">
+      <div class="tip-label">COACH SAYS</div>
+      <p id="coachTip">Loading your daily tip...</p>
+    </div>
+
+    <div class="section-title">weekly calendar</div>
+    <div class="week-row" id="weekCalendar"></div>
+  </div>
+
+  <div class="page" id="page-log">
+    <div class="section-title">log workout</div>
+    <div class="card">
+      <div class="form-row">
+        <label class="form-label">Workout type</label>
+        <select class="form-input" id="logType" onchange="updateLogExercises()">
+          <option value="strength">Strength / Gym</option>
+          <option value="run">Running</option>
+          <option value="mixed">Mixed (Run + Strength)</option>
+          <option value="rest">Rest day / Recovery</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Duration (minutes)</label>
+        <input type="number" class="form-input" id="logDuration" placeholder="e.g. 35" min="1" max="180">
+      </div>
+      <div id="runFields" style="display:none">
+        <div class="form-row">
+          <label class="form-label">Distance (km)</label>
+          <input type="number" class="form-input" id="logKm" placeholder="e.g. 3.5" step="0.1">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Did you stop? (for 5K goal)</label>
+          <select class="form-input" id="logStopped">
+            <option value="no">No — ran non-stop ✓</option>
+            <option value="yes">Yes — took breaks</option>
+          </select>
+        </div>
+      </div>
+      <div id="exerciseLog"></div>
+      <div class="form-row">
+        <label class="form-label">Feeling</label>
+        <select class="form-input" id="logFeeling">
+          <option value="strong">💪 Strong — crushed it</option>
+          <option value="ok">😊 OK — solid session</option>
+          <option value="tired">😓 Tired — did it anyway</option>
+          <option value="hard">🔥 Hard — pushed limits</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Notes (optional)</label>
+        <input type="text" class="form-input" id="logNotes" placeholder="How did it feel?">
+      </div>
+      <button class="btn btn-green" onclick="saveWorkout()">Save workout</button>
+    </div>
+
+    <div class="section-title">today's recommended exercises</div>
+    <div class="card" id="exerciseGuide"></div>
+  </div>
+
+  <div class="page" id="page-history">
+    <div class="section-title">workout history</div>
+    <div id="historyList"></div>
+  </div>
+
+  <div class="page" id="page-plan">
+    <div class="section-title">your weekly plan</div>
+    <div class="tip-box">
+      <div class="tip-label">DESIGNED FOR YOU, RAKSHATA</div>
+      <p style="font-size:13px;color:#185FA5;line-height:1.5">5ft tall · 49kg → 46kg goal · Runner building strength · 30-40 min sessions</p>
+    </div>
+    <div id="weekPlanList"></div>
+    <div class="section-title">your exercise library</div>
+    <div class="card" id="exerciseLibrary"></div>
+    <div class="section-title">nutrition targets</div>
+    <div class="card">
+      <div class="card-title">daily targets for fat loss + strength</div>
+      <div class="exercise-item">
+        <div><div class="ex-name">Calories</div><div class="ex-detail">Slight deficit for fat loss</div></div>
+        <div style="font-size:14px;font-weight:500;color:#185FA5">1,400–1,600</div>
+      </div>
+      <div class="exercise-item">
+        <div><div class="ex-name">Protein</div><div class="ex-detail">Essential to preserve muscle at 46kg</div></div>
+        <div style="font-size:14px;font-weight:500;color:#3B6D11">90–100g</div>
+      </div>
+      <div class="exercise-item">
+        <div><div class="ex-name">Carbs (run days)</div><div class="ex-detail">Fuel your runs</div></div>
+        <div style="font-size:14px;font-weight:500;color:#854F0B">150–180g</div>
+      </div>
+      <div class="exercise-item">
+        <div><div class="ex-name">Water</div><div class="ex-detail">Especially important for runners</div></div>
+        <div style="font-size:14px;font-weight:500;color:#185FA5">2.5–3L</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-item active" id="nav-home" onclick="goPage('home')">
+    <div class="nav-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 9.5L10 3l7 6.5V17a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></div>
+    Home
+  </button>
+  <button class="nav-item" id="nav-log" onclick="goPage('log')">
+    <div class="nav-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="4" y="3" width="12" height="14" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M7 7h6M7 10h6M7 13h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    Log
+  </button>
+  <button class="nav-item" id="nav-history" onclick="goPage('history')">
+    <div class="nav-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 7v3l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    History
+  </button>
+  <button class="nav-item" id="nav-plan" onclick="goPage('plan')">
+    <div class="nav-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 5h12M4 10h8M4 15h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    Plan
+  </button>
+</div>
+
+<div class="overlay" id="weightOverlay" onclick="closeOverlay('weightOverlay')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Log weight</div>
+    <div class="form-row">
+      <label class="form-label">Today's weight (kg)</label>
+      <input type="number" class="form-input" id="weightInput" placeholder="49.0" step="0.1" min="30" max="100">
+    </div>
+    <div id="weightHistory" style="margin-bottom:16px"></div>
+    <button class="btn btn-primary" onclick="saveWeight()">Save</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const WEEK_PLAN = [
+  { day: 'Mon', type: 'strength', label: 'Upper Body + Core', tag: 'strength', exercises: ['Push-ups 3×12','Dumbbell rows 3×10','Overhead press 3×10','Plank 3×30s','Dead bugs 3×12'] },
+  { day: 'Tue', type: 'run', label: 'Easy Run 3–4km', tag: 'run', exercises: ['Warm-up walk 5min','Easy run 3–4km','Cool-down walk 5min','Calf stretches'] },
+  { day: 'Wed', type: 'strength', label: 'Lower Body + Glutes', tag: 'strength', exercises: ['Squats 3×15','Romanian deadlift 3×12','Glute bridges 3×15','Lateral band walks 3×15','Calf raises 3×20'] },
+  { day: 'Thu', type: 'rest', label: 'Active Recovery', tag: 'rest', exercises: ['Light walk 20min','Full body stretch','Foam roll legs','Rest well 💙'] },
+  { day: 'Fri', type: 'strength', label: 'Full Body Strength', tag: 'strength', exercises: ['Push-ups 3×15','Goblet squats 3×12','Dumbbell lunges 3×10 each','Bent rows 3×12','Plank 3×40s'] },
+  { day: 'Sat', type: 'run', label: '5K Goal Run', tag: 'run', exercises: ['Warm-up 5min','Target: Run 5km non-stop','Pace: slow and steady','Cool-down + stretch'] },
+  { day: 'Sun', type: 'rest', label: 'Rest Day', tag: 'rest', exercises: ['Full rest','Light yoga optional','Meal prep for week','Hydrate well'] }
+];
+
+const COACH_TIPS = [
+  "Rakshata, at 5ft and 49kg, your goal of 46kg needs only a 250–300 calorie daily deficit. Don't under-eat — it kills strength gains.",
+  "Running builds your legs, but squats and hip thrusts will make you faster AND leaner. Win-win.",
+  "To run 5K non-stop: slow down more than you think. If you can't speak a sentence, you're going too fast.",
+  "Your small frame means even 0.5kg of muscle looks significant. Stick to protein 90–100g daily.",
+  "Rest days are when you get stronger. Your muscles repair during sleep — protect your 7–8 hours.",
+  "Running on an empty stomach burns slightly more fat but hurts performance. Have a banana 30 mins before long runs.",
+  "Plank progress = running progress. Core strength directly improves your running economy.",
+  "Rakshata, strict coach mode: No skipping two sessions in a row. One miss? Fine. Two? We have a problem. 💪",
+  "At your weight, bodyweight exercises are highly effective. Nail form before adding load.",
+  "5K milestone: once you hit 3km non-stop, the rest follows quickly. Focus on 3K this week."
+];
+
+let state = { workouts: [], weights: [{ date: '2025-03-01', val: 49.0 }], streak: 0, longestRun: 0 };
+try { const s = localStorage.getItem('fitcoach_v1'); if (s) state = JSON.parse(s); } catch(e) {}
+function save() { try { localStorage.setItem('fitcoach_v1', JSON.stringify(state)); } catch(e) {} }
+
+function getToday() { return new Date().toISOString().split('T')[0]; }
+function getDayIndex() { return (new Date().getDay() + 6) % 7; }
+function getTodayPlan() { return WEEK_PLAN[getDayIndex()]; }
+function formatDate(d) { const dt = new Date(d + 'T00:00:00'); return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function goPage(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  document.getElementById('nav-' + p).classList.add('active');
+  if (p === 'history') renderHistory();
+  if (p === 'plan') renderPlan();
+}
+
+function openLog() { goPage('log'); updateLogExercises(); }
+function openWeightLog() { renderWeightHistory(); document.getElementById('weightOverlay').classList.add('open'); }
+function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+
+function updateLogExercises() {
+  const type = document.getElementById('logType').value;
+  document.getElementById('runFields').style.display = (type === 'run' || type === 'mixed') ? 'block' : 'none';
+  const plan = getTodayPlan();
+  const exercises = type === 'rest' ? [] : plan.exercises;
+  const container = document.getElementById('exerciseLog');
+  if (type === 'rest') { container.innerHTML = ''; return; }
+  let html = '<div class="card-title" style="margin:8px 0 6px">Exercises (check off as you do them)</div>';
+  exercises.forEach((ex, i) => {
+    html += `<div class="exercise-item"><div><div class="ex-name">${ex}</div></div><div class="ex-check" id="exCheck${i}" onclick="toggleEx(${i})"></div></div>`;
+  });
+  container.innerHTML = html;
+}
+
+function toggleEx(i) {
+  const el = document.getElementById('exCheck' + i);
+  el.classList.toggle('done');
+  el.innerHTML = el.classList.contains('done') ? '✓' : '';
+}
+
+function saveWorkout() {
+  const type = document.getElementById('logType').value;
+  const dur = parseInt(document.getElementById('logDuration').value) || 0;
+  if (!dur && type !== 'rest') { toast('Please enter workout duration'); return; }
+  const km = parseFloat(document.getElementById('logKm').value) || 0;
+  const stopped = document.getElementById('logStopped').value;
+  const feeling = document.getElementById('logFeeling').value;
+  const notes = document.getElementById('logNotes').value;
+  const entry = { date: getToday(), type, dur, km, stopped, feeling, notes, plan: getTodayPlan().label };
+  state.workouts.push(entry);
+  if ((type === 'run' || type === 'mixed') && km > 0) {
+    const effective = stopped === 'no' ? km : km * 0.8;
+    if (effective > state.longestRun) state.longestRun = effective;
+  }
+  calcStreak(); save(); updateHome();
+  toast('Workout saved! Great job, Rakshata 💪');
+  document.getElementById('logDuration').value = '';
+  document.getElementById('logKm').value = '';
+  document.getElementById('logNotes').value = '';
+  goPage('home');
+}
+
+function markRest() {
+  const today = getToday();
+  if (state.workouts.find(w => w.date === today)) { toast('Already logged today'); return; }
+  state.workouts.push({ date: today, type: 'rest', dur: 0, km: 0, feeling: 'ok', notes: 'Rest day', plan: 'Rest' });
+  save(); updateHome(); toast('Rest day logged 💙');
+}
+
+function calcStreak() {
+  let s = 0; let d = new Date();
+  for (let i = 0; i < 30; i++) {
+    const key = d.toISOString().split('T')[0];
+    if (state.workouts.find(w => w.date === key)) { s++; d.setDate(d.getDate() - 1); } else break;
+  }
+  state.streak = s;
+}
+
+function saveWeight() {
+  const v = parseFloat(document.getElementById('weightInput').value);
+  if (!v || v < 30 || v > 100) { toast('Enter a valid weight'); return; }
+  state.weights.push({ date: getToday(), val: v });
+  save(); updateHome(); closeOverlay('weightOverlay'); toast('Weight logged!');
+}
+
+function renderWeightHistory() {
+  const sorted = [...state.weights].sort((a,b) => b.date.localeCompare(a.date)).slice(0,5);
+  let html = '';
+  sorted.forEach((w, i) => {
+    const prev = sorted[i+1];
+    const delta = prev ? (w.val - prev.val) : 0;
+    const cls = delta < 0 ? 'wt-down' : delta > 0 ? 'wt-up' : '';
+    const sign = delta < 0 ? '↓' : delta > 0 ? '↑' : '';
+    html += `<div class="weight-track"><span class="wt-date">${formatDate(w.date)}</span><span class="wt-val">${w.val.toFixed(1)} kg</span><span class="wt-delta ${cls}">${delta !== 0 ? sign + Math.abs(delta).toFixed(1) : '—'}</span></div>`;
+  });
+  document.getElementById('weightHistory').innerHTML = html;
+}
+
+function updateHome() {
+  const plan = getTodayPlan();
+  document.getElementById('todayType').textContent = plan.label;
+  const tagEl = document.getElementById('todayTag');
+  tagEl.className = 'tag tag-' + plan.type;
+  tagEl.textContent = plan.type === 'run' ? 'Run' : plan.type === 'rest' ? 'Rest' : 'Strength';
+  let exHtml = '';
+  plan.exercises.slice(0, 3).forEach(ex => {
+    exHtml += `<div style="font-size:13px;color:var(--color-text-secondary);padding:3px 0;display:flex;align-items:center;gap:6px"><span style="color:var(--color-border-secondary)">·</span>${ex}</div>`;
+  });
+  if (plan.exercises.length > 3) exHtml += `<div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">+${plan.exercises.length - 3} more</div>`;
+  document.getElementById('todayExercises').innerHTML = exHtml;
+
+  const weekStart = new Date(); weekStart.setDate(weekStart.getDate() - weekStart.getDay() + 1);
+  const weekWorkouts = state.workouts.filter(w => { const d = new Date(w.date + 'T00:00:00'); return d >= weekStart && w.type !== 'rest'; });
+  document.getElementById('statWorkouts').textContent = weekWorkouts.length;
+  document.getElementById('statKm').textContent = weekWorkouts.reduce((s,w) => s + (w.km||0), 0).toFixed(1);
+  document.getElementById('statMins').textContent = weekWorkouts.reduce((s,w) => s + (w.dur||0), 0);
+
+  const latest = state.weights.sort((a,b) => b.date.localeCompare(a.date))[0];
+  const cw = latest ? latest.val : 49;
+  document.getElementById('currentWeight').textContent = cw.toFixed(1);
+  const prog = Math.max(0, Math.min(100, ((49 - cw) / 3) * 100));
+  document.getElementById('weightProgress').style.width = prog + '%';
+  document.getElementById('weightToGo').textContent = Math.max(0, cw - 46).toFixed(1) + ' kg to go';
+
+  const lr = state.longestRun;
+  document.getElementById('fiveKStatus').textContent = lr > 0 ? `Longest non-stop: ${lr.toFixed(1)} km` : 'No run logged yet';
+  document.getElementById('fiveKProgress').style.width = Math.min(100, (lr / 5) * 100) + '%';
+
+  calcStreak();
+  document.getElementById('streakBadge').textContent = state.streak > 0 ? `🔥 ${state.streak} day streak` : '🎯 Start streak';
+
+  const tipIdx = new Date().getDate() % COACH_TIPS.length;
+  document.getElementById('coachTip').textContent = COACH_TIPS[tipIdx];
+
+  const days = ['M','T','W','T','F','S','S'];
+  const today = new Date(); const todayIdx = getDayIndex();
+  let calHtml = '';
+  WEEK_PLAN.forEach((p, i) => {
+    const d = new Date(today); d.setDate(today.getDate() - todayIdx + i);
+    const dateStr = d.toISOString().split('T')[0];
+    const worked = state.workouts.find(w => w.date === dateStr);
+    let cls = 'day-cell';
+    if (worked) cls += worked.type === 'run' ? ' done-run' : worked.type === 'rest' ? '' : ' done-strength';
+    else cls += p.type === 'run' ? ' run' : p.type === 'strength' ? ' strength' : '';
+    if (i === todayIdx) cls += ' today';
+    calHtml += `<div class="${cls}"><span class="d-name">${days[i]}</span><span class="day-num">${d.getDate()}</span><span class="d-dot"></span></div>`;
+  });
+  document.getElementById('weekCalendar').innerHTML = calHtml;
+
+  let guideHtml = '';
+  plan.exercises.forEach(ex => { guideHtml += `<div class="exercise-item"><div><div class="ex-name">${ex}</div></div></div>`; });
+  document.getElementById('exerciseGuide').innerHTML = guideHtml || '<p style="color:var(--color-text-secondary);font-size:14px">Rest day — no exercises planned.</p>';
+}
+
+function renderHistory() {
+  const sorted = [...state.workouts].sort((a,b) => b.date.localeCompare(a.date));
+  if (!sorted.length) { document.getElementById('historyList').innerHTML = '<div class="card" style="text-align:center;color:var(--color-text-secondary);font-size:14px;padding:32px">No workouts yet, Rakshata.<br><br>Log your first one! 💪</div>'; return; }
+  const feelingMap = { strong: '💪 Strong', ok: '😊 OK', tired: '😓 Tired', hard: '🔥 Hard' };
+  let html = '';
+  sorted.forEach(w => {
+    const icon = w.type === 'run' ? '🏃' : w.type === 'rest' ? '💙' : '💪';
+    const iconCls = w.type === 'run' ? 'hist-run' : w.type === 'rest' ? 'hist-rest' : 'hist-strength';
+    html += `<div class="history-item"><div class="hist-icon ${iconCls}">${icon}</div><div class="hist-info"><div class="hist-title">${w.plan || w.type}</div><div class="hist-sub">${w.dur ? w.dur + ' min' : ''}${w.km ? ' · ' + w.km + ' km' : ''}${w.feeling ? ' · ' + (feelingMap[w.feeling]||w.feeling) : ''}</div>${w.notes ? `<div class="hist-sub" style="font-style:italic;margin-top:2px">"${w.notes}"</div>` : ''}</div><div class="hist-date">${formatDate(w.date)}</div></div>`;
+  });
+  document.getElementById('historyList').innerHTML = `<div class="card">${html}</div>`;
+}
+
+function renderPlan() {
+  let html = '';
+  WEEK_PLAN.forEach(p => {
+    const tagCls = p.type === 'run' ? 'tag-run' : p.type === 'rest' ? 'tag-rest' : 'tag-strength';
+    html += `<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="font-size:15px;font-weight:500">${p.day} — ${p.label}</div><span class="tag ${tagCls}">${p.type}</span></div>${p.exercises.map(ex => `<div style="font-size:13px;color:var(--color-text-secondary);padding:2px 0">· ${ex}</div>`).join('')}</div>`;
+  });
+  document.getElementById('weekPlanList').innerHTML = html;
+
+  const lib = [
+    { name: 'Squats', detail: 'Builds quads, glutes. Essential for runners.' },
+    { name: 'Glute bridges', detail: 'Activates glutes, helps running power.' },
+    { name: 'Push-ups', detail: 'Upper body strength, core stability.' },
+    { name: 'Romanian deadlift', detail: 'Hamstrings + glutes = faster running.' },
+    { name: 'Plank', detail: 'Core endurance, running posture.' },
+    { name: 'Calf raises', detail: 'Prevents shin splints, aids push-off.' },
+    { name: 'Dumbbell rows', detail: 'Back strength, arm swing efficiency.' },
+    { name: 'Dead bugs', detail: 'Deep core, anti-rotation stability.' },
+    { name: 'Lateral lunges', detail: 'Hip stability, injury prevention.' },
+    { name: 'Overhead press', detail: 'Shoulder + upper back strength.' },
+  ];
+  document.getElementById('exerciseLibrary').innerHTML = lib.map(e => `<div class="exercise-item"><div><div class="ex-name">${e.name}</div><div class="ex-detail">${e.detail}</div></div></div>`).join('');
+}
+
+updateHome();
+updateLogExercises();
+</script>
+</body>
+</html>
